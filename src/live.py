@@ -5,6 +5,7 @@ redrawn, the README is updated, and the issue is closed. Standard library only.
     python3 src/live.py          play waiting moves (add --stats to refresh the stats card)
     python3 src/live.py --test   check the engine
 """
+import calendar
 import hashlib
 import json
 import os
@@ -235,24 +236,37 @@ def is_up(url):
     return False
 
 
-def stats_svg(total, weeks, up, demos, day):
+def stats_svg(total, label, weeks, up, demos, day):
     W, H, top = 900, 150, max(weeks) or 1
-    o = [frame(0, 0, W, H), text(f"{total:,}", 24, 24, 7, YOU), text("CONTRIBUTIONS, LAST 12 MONTHS", 24, 92, 2, INK), text(f"UPDATED {day}", 24, 118, 2, DIM)]
+    o = [frame(0, 0, W, H), text(f"{total:,}", 24, 24, 7, YOU), text(label.upper(), 24, 92, 2, INK), text(f"UPDATED {day}", 24, 118, 2, DIM)]
     for i, n in enumerate(weeks):
         h = 4 + 92 * (n / top) ** .5
         o.append(rect(404 + i * 5.2, 126 - h, 4, h, ramp(.25 + .75 * (n / top) ** .5), f'class="g" style="animation-delay:{i * .03:.2f}s"'))
     o.append(rect(700, 24, 2, 102, LINE))
     o.append(text(str(up), 726, 24, 7, OK if up == demos else YOU) + text("AI + ML APPS", 726, 92, 2, INK) + rect(726, 118, 14, 14, OK if up == demos else YOU, 'class="b"') + text("LIVE NOW", 750, 118, 2, DIM))
     return svg(W, H, "".join(o), "@keyframes g{from{transform:translateY(24px);opacity:0}}.g{animation:g .5s backwards steps(6)}@keyframes b{50%{opacity:.2}}.b{animation:b 1.4s infinite steps(1)}",
-               f"{total:,} contributions in the last 12 months. {up} AI and ML apps live now.")
+               f"{total:,} {label}. {up} AI and ML apps live now.")
+
+
+def headline(total, weekly, born, now):
+    """Contributions once they are publicly visible in the thousands, otherwise public projects and their growth."""
+    if total >= 1000:
+        return total, "contributions, last 12 months", weekly[-53:]
+    return len(born), "original public repos", [sum(b <= now - w * 604800 for b in born) for w in range(52, -1, -1)]
 
 
 def refresh_stats():
-    q = '{user(login:"Jeneidi"){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}'
-    cal = json.loads(gh("api", "graphql", "-f", f"query={q}"))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-    weeks = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
+    q = """{user(login:"Jeneidi"){
+      contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}
+      repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{createdAt}}}}"""
+    me = json.loads(gh("api", "graphql", "-f", f"query={q}"))["data"]["user"]
+    cal = me["contributionsCollection"]["contributionCalendar"]
+    weekly = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in cal["weeks"]]
+    born = [calendar.timegm(time.strptime(n["createdAt"], "%Y-%m-%dT%H:%M:%SZ")) for n in me["repositories"]["nodes"]]
+    # only the Action's token sees what a visitor sees; the owner's own login also counts private work
+    total = cal["totalContributions"] if os.environ.get("GITHUB_ACTIONS") else 0
     day = time.strftime("%b %d", time.gmtime()).upper()
-    (LIVE / "stats.svg").write_text(stats_svg(cal["totalContributions"], weeks[-53:], sum(map(is_up, DEMOS)), len(DEMOS), day))
+    (LIVE / "stats.svg").write_text(stats_svg(*headline(total, weekly, born, time.time()), sum(map(is_up, DEMOS)), len(DEMOS), day))
 
 
 # ---- main ----
@@ -323,6 +337,7 @@ def test():
     one, many = new_state(), new_state()
     assert len(take_turns(one, flood, seconds=.01)) == 100 and len(one["moves"]) == 2 and one["last_issue"] == 100
     assert len(take_turns(many, crowd, seconds=.01)) == 10 and many["last_issue"] == 10
+    assert headline(225, [1], [0, 9e9], 1e9)[0] == 2 and headline(225, [1], [0, 9e9], 1e9)[2][-1] == 1 and headline(6000, [1], [], 0)[0] == 6000
     rnd, tally = random.Random(1), new_state()
     for _ in range(20):
         while True:

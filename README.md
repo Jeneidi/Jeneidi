@@ -12,7 +12,7 @@
 
 ### `> shipped`
 
-<p align="center"><img src="live/stats.svg" alt="Contributions in the last 12 months and AI and ML apps live now, refreshed daily" width="94%"></p>
+<p align="center"><img src="live/stats.svg" alt="Public work and AI and ML apps live now, refreshed daily" width="94%"></p>
 
 <p align="center">
   <a href="https://siliconloop.vercel.app" title="An agent writes Verilog, a testbench judges it, errors go back. 60 hard VerilogEval problems"><img src="assets/tile-siliconloop.svg" alt="siliconloop: AI-written chip code passing hard tests went from 73% to 98%" width="31%"></a>
