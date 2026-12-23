@@ -23,7 +23,9 @@ REPO = "Jeneidi/Jeneidi"
 MOVE = re.compile(r"c4: drop in column ([1-7])")
 DEMOS = ["https://toolproof.mjeneidi.com", "https://chunklab.mjeneidi.com", "https://driftwatch.mjeneidi.com", "https://trueodds.mjeneidi.com",
          "https://equipoise.mjeneidi.com", "https://balancing-authority.mjeneidi.com", "https://siliconloop.vercel.app",
-         "https://jeneidi.github.io/promptarmor/", "https://jeneidi.github.io/modelroute/"]
+         "https://jeneidi.github.io/promptarmor/", "https://jeneidi.github.io/modelroute/",
+         "https://surfacesight.vercel.app", "https://recallradar-rosy.vercel.app", "https://regcite-desk.vercel.app", "https://hindsight-five-delta.vercel.app",
+         "https://llm-course-syllabus-bot.vercel.app", "https://crash-narrative-auditor.mjeneidi.com"]
 
 # ---- engine: bitboards (7 bits per column), alpha-beta, transposition table, iterative deepening ----
 FULL = sum(0b111111 << c * 7 for c in range(7))
@@ -131,9 +133,12 @@ def play(state, column, user, seconds=6.0):
 
 
 # ---- drawing ----
+BOARD, RIM = "#1d2a3f", "#3a4d6b"
+
+
 def disc(cx, cy, fill, hollow):
     d = "".join(rect(cx - w, cy - 36 + i * 8, 2 * w, 8, fill) for i, w in enumerate((16, 24, 32, 32, 32, 32, 32, 24, 16)))
-    return d + (rect(cx - 12, cy - 12, 24, 24, PANEL) if hollow else "")
+    return d + (rect(cx - 12, cy - 12, 24, 24, BOARD) if hollow else "")
 
 
 def column_svg(c, moves):
@@ -143,8 +148,8 @@ def column_svg(c, moves):
     if over in ("humans", "engine"):
         side = you if over == "humans" else ai
         winning = sum(1 << i for i in range(49) if any(line >> i & 1 and side & line == line for line in LINES))
-    edge = (rect(0, 74, 4, H - 74, LINE) if c == 0 else "") + (rect(96, 74, 4, H - 74, LINE) if c == 6 else "")
-    body = rect(0, 74, 100, H - 74, PANEL) + rect(0, 74, 100, 4, LINE) + rect(0, H - 4, 100, 4, LINE) + edge
+    edge = (rect(0, 74, 4, H - 74, RIM) if c == 0 else "") + (rect(96, 74, 4, H - 74, RIM) if c == 6 else "")
+    body = rect(0, 0, 100, H, BG) + rect(0, 74, 100, H - 74, BOARD) + rect(0, 74, 100, 4, RIM) + rect(0, H - 4, 100, 4, RIM) + edge
     open_ = over or drop(you | ai, c)
     tone = YOU if open_ else LINE
     arrow = "".join(rect(50 - w, 40 + i * 6, 2 * w, 6, tone) for i, w in enumerate((18, 12, 6)))
@@ -175,10 +180,12 @@ def panel_svg(state):
     head = {None: "YOUR MOVE", "humans": "HUMANS WIN", "engine": "ENGINE WINS", "draws": "DRAW"}[over]
     W, H = 700, 132
     o = [frame(0, 0, W, H), rect(18, 20, 18, 18, AI if over == "engine" else YOU, 'class="b"'), text(head, 48, 18, 3, INK),
-         text(f"HUMANS {s['humans']}  ENGINE {s['engine']}  DRAWS {s['draws']}", 18, 62, 2, DIM)]
+         text(f"HUMANS {s['humans']}  ENGINE {s['engine']}", 18, 62, 2, DIM)]
     if state.get("last"):
         o.append(text(f"LAST: @{state['last'][:20]}", 18, 94, 2, AI))
-    if t:
+    if not t:
+        o.append(text("ENGINE READY", 18, 94, 2, AI))
+    else:
         o.append(text("ENGINE'S READ", 682, 18, 2, DIM, "end"))
         o.append(text(f"{t['nodes']:,} POSITIONS", 682, 62, 2, INK, "end") + text(f"{t['depth']} MOVES DEEP", 682, 94, 2, INK, "end"))
         clip = [v if v is None else max(-150, min(150, v)) for v in t["scores"]]   # forced wins score 10,000
@@ -202,10 +209,10 @@ def publish_board(state):
     you, ai = replay(state["moves"])[0]
     cols = ""
     for c in range(7):
-        img = f'<img src="live/{names[f"c{c + 1}"]}" alt="Drop in column {c + 1}" width="9%">'
+        img = f'<img src="live/{names[f"c{c + 1}"]}" alt="Drop in column {c + 1}" width="7%">'
         url = f"https://github.com/{REPO}/issues/new?title=c4%3A+drop+in+column+{c + 1}&body=Press+Create.+The+engine+answers+in+under+a+minute."
         cols += f'<a href="{url}">{img}</a>' if outcome(state["moves"]) or drop(you | ai, c) else img
-    block = f'<!--c4-->\n<p align="center">{cols}</p>\n<p align="center"><img src="live/{names["panel"]}" alt="Score, last player and what the engine searched" width="63%"></p>\n<!--/c4-->'
+    block = f'<!--c4-->\n<p align="center">{cols}</p>\n<p align="center"><img src="live/{names["panel"]}" alt="Score, last player and what the engine searched" width="49%"></p>\n<!--/c4-->'
     new = re.sub(r"<!--c4-->.*<!--/c4-->", lambda _: block, old, flags=re.S)
     README.write_text(new)
     for f in LIVE.glob("*-??????????.svg"):
@@ -235,9 +242,9 @@ def stats_svg(total, weeks, up, demos, day):
         h = 4 + 92 * (n / top) ** .5
         o.append(rect(404 + i * 5.2, 126 - h, 4, h, ramp(.25 + .75 * (n / top) ** .5), f'class="g" style="animation-delay:{i * .03:.2f}s"'))
     o.append(rect(700, 24, 2, 102, LINE))
-    o.append(text(f"{up}/{demos}", 726, 24, 7, OK if up == demos else YOU) + text("DEMOS ONLINE", 726, 92, 2, INK) + rect(726, 118, 14, 14, OK if up == demos else YOU, 'class="b"') + text("CHECKED DAILY", 750, 118, 2, DIM))
+    o.append(text(str(up), 726, 24, 7, OK if up == demos else YOU) + text("AI + ML APPS", 726, 92, 2, INK) + rect(726, 118, 14, 14, OK if up == demos else YOU, 'class="b"') + text("LIVE NOW", 750, 118, 2, DIM))
     return svg(W, H, "".join(o), "@keyframes g{from{transform:translateY(24px);opacity:0}}.g{animation:g .5s backwards steps(6)}@keyframes b{50%{opacity:.2}}.b{animation:b 1.4s infinite steps(1)}",
-               f"{total:,} contributions in the last 12 months. {up} of {demos} live demos online.")
+               f"{total:,} contributions in the last 12 months. {up} AI and ML apps live now.")
 
 
 def refresh_stats():
@@ -262,19 +269,34 @@ def push(message):
         git("push", "-q")
 
 
+def take_turns(state, waiting, budget=10, seconds=6.0):
+    """Play waiting issues, oldest first. One move per person and `budget` searches per run,
+    so a flood of issues can never use up the job before the result is saved."""
+    replies, seen = [], set()
+    for issue in sorted(waiting, key=lambda i: i["number"]):
+        if not (m := MOVE.fullmatch(issue["title"].strip())):
+            continue
+        said = "Played already."
+        if issue["number"] > state["last_issue"]:
+            user = re.sub(r"[^A-Za-z0-9-]", "", issue["author"]["login"])
+            if user in seen:
+                said = "One move at a time. Check the board, then go again."
+            elif len(seen) == budget:
+                break   # still open, so the next run takes it
+            else:
+                seen.add(user)
+                said = play(state, int(m[1]) - 1, user, seconds)
+            state["last_issue"] = issue["number"]
+        replies.append((issue["number"], said))
+    return replies
+
+
 def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else new_state()
     replies = []
     if os.environ.get("GITHUB_ACTIONS"):
         waiting = json.loads(gh("issue", "list", "-R", REPO, "--state", "open", "--limit", "100", "--json", "number,title,author"))
-        for issue in sorted(waiting, key=lambda i: i["number"]):
-            if not (m := MOVE.fullmatch(issue["title"].strip())):
-                continue
-            said = "Played already."
-            if issue["number"] > state["last_issue"]:
-                user = re.sub(r"[^A-Za-z0-9-]", "", issue["author"]["login"])
-                said, state["last_issue"] = play(state, int(m[1]) - 1, user), issue["number"]
-            replies.append((issue["number"], said))
+        replies = take_turns(state, waiting)
     if "--stats" in sys.argv:
         refresh_stats()
     STATE.write_text(json.dumps(state, indent=1) + "\n")
@@ -296,6 +318,11 @@ def test():
     full = new_state() | {"moves": [0] * 6}
     assert "full" in play(full, 0, "x", .1) and len(full["moves"]) == 6
     assert [bool(MOVE.fullmatch(t)) for t in ("c4: drop in column 3", "c4: drop in column 8", "c4: drop in column 3; ls", "hi")] == [1, 0, 0, 0]
+    flood = [{"number": n, "title": "c4: drop in column 1", "author": {"login": "spam"}} for n in range(1, 101)]
+    crowd = [{"number": n, "title": "c4: drop in column 4", "author": {"login": f"u{n}"}} for n in range(1, 101)]
+    one, many = new_state(), new_state()
+    assert len(take_turns(one, flood, seconds=.01)) == 100 and len(one["moves"]) == 2 and one["last_issue"] == 100
+    assert len(take_turns(many, crowd, seconds=.01)) == 10 and many["last_issue"] == 10
     rnd, tally = random.Random(1), new_state()
     for _ in range(20):
         while True:
@@ -305,7 +332,7 @@ def test():
             if sum(tally["score"].values()) > before:
                 break
     assert tally["score"] == {"humans": 0, "engine": 20, "draws": 0}, tally["score"]
-    print("ok: tactics, input checks, 20/20 against random play")
+    print("ok: tactics, input checks, flood limits, 20/20 against random play")
 
 
 if __name__ == "__main__":

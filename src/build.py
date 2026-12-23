@@ -1,6 +1,7 @@
 """Draws every static SVG in assets/. Run: python3 src/build.py"""
 import math
 import random
+import re
 from pathlib import Path
 from pixel import *
 
@@ -97,34 +98,52 @@ def divider():
     return svg(1280, 24, body, "@keyframes t{0%,40%,100%{transform:none}20%{transform:translateY(-6px)}}.t{animation:t 2.4s infinite steps(4)}")
 
 
-# ---- project tiles: each has its own tiny animation ----
-def tile(name, metric, unit, art, css, tone):
-    W, H = 220, 176
-    body = frame(0, 0, W, H) + f'<g transform="translate(18 16)">{art}</g>' + text(metric, 18, 84, 5, tone) + text(name, 18, 131, 2, INK) + text(unit, 18, 151, 2, DIM)
-    return svg(W, H, body, css, f"{name}: {metric} {unit}")
+# ---- project tiles: a measured result each, with its own tiny animation ----
+def tile(name, metric, says, art, css, tone):
+    W, H = 290, 214
+    body = frame(0, 0, W, H) + f'<g transform="translate(20 20)">{art}</g>' + text(metric, 20, 92, 6, tone)
+    body += text(says[0], 20, 150, 2, INK) + text(says[1], 20, 168, 2, INK) + text(name, 20, 191, 1.5, DIM)
+    return svg(W, H, body, css, f"{name}: {metric} {' '.join(says).lower()}")
 
 
 def tiles():
     c = [ramp(t) for t in (.35, .5, .62, .75, .88, 1)]
-    bars = "".join(rect(0, i * 13, w, 9, c[5 - i], f'class="b{i}"') for i, w in enumerate((176, 132, 100, 60)))
-    yield "lodestone", "96.3%", "RECALL AT 5", bars, ("@keyframes u{0%,20%{transform:translateY(39px)}45%,90%{transform:none}100%{transform:translateY(39px)}}@keyframes w{0%,20%{transform:translateY(-13px)}45%,90%{transform:none}100%{transform:translateY(-13px)}}"
-        ".b0{animation:u 4s infinite steps(9)}.b1,.b2,.b3{animation:w 4s infinite steps(3)}"), c[5]
-    wave = "".join(f"h16v{-28 if i % 2 else 28}" for i in range(28))
-    yield "siliconloop", "98.3%", "AFTER FEEDBACK", (f'<svg width="184" height="56"><path class="m" d="M0 6{wave}" fill="none" stroke="{c[3]}" stroke-width="4"/>'
-        f'<path class="n" d="M0 44{"h40v8h24v-8" * 8}" fill="none" stroke="{c[1]}" stroke-width="4"/></svg>'), "@keyframes m{to{transform:translateX(-64px)}}.m{animation:m 2s infinite linear}.n{animation:m 4s infinite linear}", c[4]
-    diff = "".join(rect(0, i * 11, 6, 7, c[2] if i != 3 else BAD) + rect(12, i * 11, w, 7, c[1] if i != 3 else BAD, 'class="f"' if i == 3 else "") for i, w in enumerate((120, 156, 92, 140, 72)))
-    yield "sidetrack", "1.000", "PREC + RECALL", diff, "@keyframes f{0%,40%{transform:none}50%,90%{transform:translateX(26px)}}.f{animation:f 3s infinite steps(4)}", c[3]
-    rnd = random.Random(3)
-    scan = "".join(rect(x * 12, y * 12, 8, 8, BAD if (x, y) in {(4, 1), (10, 3), (12, 0)} else LINE, f'class="q" style="animation-delay:{x * .15 - .1:.2f}s"' if (x, y) in {(4, 1), (10, 3), (12, 0)} else "") for x in range(15) for y in range(5))
-    yield "mcp-sentinel", "14", "THREAT CLASSES", scan + rect(0, -4, 4, 62, c[5], 'class="z"'), "@keyframes z{to{transform:translateX(180px)}}.z{animation:z 2.25s infinite linear}@keyframes q{0%{opacity:1}100%{opacity:.35}}.q{animation:q 2.25s infinite}", c[5]
-    shots = "".join(rect(0, y, 14, 6, BAD, f'class="p" style="animation-delay:-{d}s"') for y, d in ((4, 0), (18, .9), (32, .4), (46, 1.3)))
-    yield "promptarmor", "206", "ATTACKS", shots + rect(128, 0, 8, 56, c[3]) + rect(140, 6, 8, 44, c[2]) + rect(152, 14, 8, 28, c[1]), "@keyframes p{0%{transform:none;opacity:1}70%{transform:translateX(112px);opacity:1}71%,100%{transform:translateX(112px);opacity:0}}.p{animation:p 1.8s infinite steps(14)}", c[4]
-    ticks = "".join(rect(x * 18, y * 15, 12, 10, c[2 + y], f'class="o" style="animation-delay:{(y * 10 + x) * .05:.2f}s"') for y in range(4) for x in range(10))
-    yield "toolproof", "40", "HARD TEST CASES", ticks, "@keyframes o{0%{opacity:.15}8%,85%{opacity:1}100%{opacity:.15}}.o{animation:o 5s infinite}", c[3]
-    chunks = "".join(rect(i * 30, y, 28, 14, c[(i + n) % 6], f'class="x{i}"') for n, y in enumerate((0, 20, 40)) for i in range(6))
-    yield "chunklab", "93.1%", "RECALL AT 10", f'<g transform="scale(.9 1)">{chunks}</g>', "".join(f"@keyframes x{i}{{0%,20%,100%{{transform:none}}50%,80%{{transform:translateX({(i // 2) * 9 - 2}px)}}}}.x{i}{{animation:x{i} 3.6s infinite steps(5)}}" for i in range(6)), c[5]
-    line = "".join(rect(i * 8, 12 + (0 if i < 13 else (i - 12) * 3.6) + rnd.choice((0, 3, 6)), 6, 6, c[3] if i < 13 else BAD, f'class="g" style="animation-delay:{i * .1:.1f}s"') for i in range(23))
-    yield "driftwatch", "6,587", "SESSIONS", line, "@keyframes g{0%{opacity:0}4%,85%{opacity:1}95%,100%{opacity:0}}.g{animation:g 4.5s infinite backwards}", c[4]
+    wave = "".join(f"h16v{-28 if i % 2 else 28}" for i in range(36))
+    yield "siliconloop", "73→98%", ("AI-WRITTEN CHIP CODE", "PASSING HARD TESTS"), (f'<svg width="250" height="56"><path class="m" d="M0 6{wave}" fill="none" stroke="{c[3]}" stroke-width="4"/>'
+        f'<path class="n" d="M0 44{"h40v8h24v-8" * 9}" fill="none" stroke="{c[1]}" stroke-width="4"/></svg>'), "@keyframes m{to{transform:translateX(-64px)}}.m{animation:m 2s infinite linear}.n{animation:m 4s infinite linear}", c[5]
+    bars = "".join(rect(0, i * 13, w, 9, c[5 - i], f'class="b{i}"') for i, w in enumerate((240, 180, 136, 84)))
+    yield "lodestone", "96.3%", ("RIGHT SOURCE FOUND", "IN THE TOP 5"), bars, ("@keyframes u{0%,20%{transform:translateY(39px)}45%,90%{transform:none}100%{transform:translateY(39px)}}@keyframes w{0%,20%{transform:translateY(-13px)}45%,90%{transform:none}100%{transform:translateY(-13px)}}"
+        ".b0{animation:u 4s infinite steps(9)}.b1,.b2,.b3{animation:w 4s infinite steps(3)}"), c[4]
+    lanes = rect(0, 20, 250, 2, LINE) + rect(0, 50, 250, 2, LINE) + rect(0, 4, 26, 12, c[5], 'class="v1"') + rect(0, 34, 26, 12, c[1], 'class="v2"')
+    yield "surfacesight", "5.4X", ("FASTER VISION MODEL,", "SAME F1 SCORE"), lanes, "@keyframes v{to{transform:translateX(224px)}}.v1{animation:v 1s infinite linear}.v2{animation:v 5.4s infinite linear}", c[5]
+    hot = {(4, 1), (9, 3), (13, 0), (17, 4)}
+    scan = "".join(rect(x * 12, y * 12, 8, 8, BAD if (x, y) in hot else LINE, f'class="q" style="animation-delay:{x * .15:.2f}s"' if (x, y) in hot else "") for x in range(21) for y in range(5))
+    yield "mcp-sentinel", "26/26", ("MALICIOUS TOOL CASES", "CAUGHT"), scan + rect(0, -4, 4, 62, c[5], 'class="z"'), "@keyframes z{to{transform:translateX(250px)}}.z{animation:z 3.15s infinite linear}@keyframes q{0%{opacity:1}100%{opacity:.35}}.q{animation:q 3.15s infinite}", c[4]
+    diff = "".join(rect(0, i * 11, 6, 7, c[2] if i != 3 else BAD) + rect(12, i * 11, w, 7, c[1] if i != 3 else BAD, 'class="f"' if i == 3 else "") for i, w in enumerate((170, 226, 130, 190, 100)))
+    yield "sidetrack", "41/41", ("CODING-AGENT DIFFS", "JUDGED CORRECTLY"), diff, "@keyframes f{0%,40%{transform:none}50%,90%{transform:translateX(34px)}}.f{animation:f 3s infinite steps(4)}", c[3]
+    ticks = "".join(rect(x * 18, y * 15, 12, 10, c[2 + y], f'class="o" style="animation-delay:{(y * 14 + x) * .04:.2f}s"') for y in range(4) for x in range(14))
+    yield "crash-narrative-auditor", "99.9%", ("OF AI QUOTES MATCH", "THE SOURCE EXACTLY"), ticks, "@keyframes o{0%{opacity:.15}8%,85%{opacity:1}100%{opacity:.15}}.o{animation:o 5s infinite}", c[5]
+
+
+# ---- stack: logos from skill-icons and lobe-icons (MIT) and simple-icons (CC0), kept in src/icons ----
+STACK = [[("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("mcp", "MCP"), ("n8n", "N8N")],
+         [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN"), ("fastapi", "FASTAPI"), ("azure", "AZURE"), ("ts", "TYPESCRIPT")]]
+
+
+def stack():
+    out = []
+    for row, icons in enumerate(STACK):
+        for i, (key, label) in enumerate(icons):
+            raw = (Path(__file__).parent / "icons" / f"{key}.svg").read_text().strip()
+            raw = re.sub(r'\bid="', f'id="{key}-', re.sub(r"url\(#", f"url(#{key}-", raw)).replace('href="#', f'href="#{key}-')
+            raw = re.sub(r"<title>.*?</title>", "", raw)
+            box, inner = re.search(r'viewBox="([^"]+)"', raw)[1], raw[raw.index(">") + 1:raw.rindex("</svg>")]
+            x, y = 28 + i * 124, 8 + row * 116
+            full = row == 1
+            art = f'<svg x="{0 if full else 13}" y="{0 if full else 13}" width="{64 if full else 38}" height="{64 if full else 38}" viewBox="{box}" fill="{"none" if full else INK}">{inner}</svg>'
+            back = "" if full else '<rect width="64" height="64" rx="15" fill="#242938"/>'
+            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 24} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 56, y + 76, 1.5, "#7d8590", "middle"))
+    return svg(900, 226, "".join(out), "@keyframes i{0%,12%,100%{transform:none}6%{transform:translateY(-6px)}}.i{animation:i 5s infinite ease-in-out}", "Stack")
 
 
 # ---- the agent loop: a real recorded run from github.com/Jeneidi/siliconloop (site/data/results.json) ----
@@ -176,7 +195,7 @@ def loop(third):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    files = {"banner": banner(), "divider": divider(), "loop": loop(THIRD)}
+    files = {"banner": banner(), "divider": divider(), "loop": loop(THIRD), "stack": stack()}
     files |= {f"chip-{n}": chip(n.upper(), n == "website") for n in ("website", "linkedin", "substack")}
     files |= {f"tile-{n}": tile(n.upper(), *rest) for n, *rest in tiles()}
     for n, s in files.items():
