@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat my engine | Mohammad Jeneidi</title>
+<meta name="description" content="Connect 4 against an alpha-beta engine that searches millions of positions in your browser.">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23fde725' d='M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z'/%3E%3C/svg%3E">
+<style>
+:root { --bg: #0d1117; --panel: #11161f; --line: #2a313c; --ink: #f0efe6; --dim: #9aa4b0; --you: #fde725; --ai: #2bb8a3; --board: #1d2a3f; --rim: #3a4d6b;
+  --cell: min(12.4vw, 9.6dvh, 72px); --disc: polygon(30% 0, 70% 0, 70% 10%, 85% 10%, 85% 20%, 90% 20%, 90% 30%, 100% 30%, 100% 70%, 90% 70%, 90% 80%, 85% 80%, 85% 90%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 15% 90%, 15% 80%, 10% 80%, 10% 70%, 0 70%, 0 30%, 10% 30%, 10% 20%, 15% 20%, 15% 10%, 30% 10%); }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; background: var(--bg); color: var(--ink); font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+h1 { font-size: 22px; }
+h1 span { color: var(--ai); }
+#status { min-height: 1.4em; color: var(--you); font-weight: 700; }
+#status.ai { color: var(--ai); }
+#board { display: flex; background: var(--board); border: 3px solid var(--rim); touch-action: manipulation; }
+.col { display: flex; flex-direction: column-reverse; padding: 0; border: 0; background: none; cursor: pointer; }
+.col:disabled { cursor: default; }
+.col:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+@media (hover: hover) { .col:not(:disabled):hover { background: #2b3c59; } }
+.hole { width: var(--cell); height: var(--cell); padding: 9%; position: relative; }
+.hole::before, .disc { content: ""; display: block; position: absolute; inset: 9%; clip-path: var(--disc); background: var(--bg); }
+.disc { background: var(--you); animation: drop .38s cubic-bezier(.5, 0, .9, .6) backwards; }
+.disc.ai { background: var(--ai); }
+.disc.ai::after { content: ""; position: absolute; inset: 34%; background: var(--board); }
+.win { animation: blink .7s steps(2, jump-none) infinite; }
+@keyframes drop { from { transform: translateY(calc(var(--fall) * var(--cell) * -1)); } }
+@keyframes blink { to { opacity: .3; } }
+#read { width: 100%; display: flex; justify-content: space-between; align-items: end; gap: 12px; padding: 12px 14px; background: var(--panel); border: 2px solid var(--line); font-size: 13px; color: var(--dim); }
+#read b { display: block; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+#bars { display: flex; gap: 4px; align-items: end; height: 44px; }
+#bars i { width: 11px; height: 44px; background: var(--line); transform: scaleY(.08); transform-origin: bottom; transition: transform .25s ease-out; }
+#bars i.best { background: var(--ai); }
+footer { width: 100%; display: flex; justify-content: space-between; align-items: center; color: var(--dim); }
+button.new, footer a { min-height: 44px; display: inline-flex; align-items: center; font: inherit; color: var(--ai); }
+button.new { padding: 0 16px; background: none; border: 2px solid var(--ai); cursor: pointer; }
+button.new:hover { background: var(--ai); color: var(--bg); }
+@media (prefers-reduced-motion: reduce) { .disc, .win { animation: none; } .win { outline: 4px solid var(--ink); outline-offset: -8px; } #bars i { transition: none; } }
+</style>
+</head>
+<body>
+<h1><span>&gt;</span> beat my engine</h1>
+<p id="status" role="status">Your move. You are yellow.</p>
+<div id="board" role="group" aria-label="Connect 4 board"></div>
+<div id="read">
+  <div><b id="nodes">0</b>positions searched</div>
+  <div id="bars" aria-hidden="true"></div>
+  <div><b id="depth">0</b>moves deep</div>
+</div>
+<footer><button class="new">New game</button><span id="tally"></span><a href="https://github.com/Jeneidi">GitHub</a></footer>
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id), worker = new Worker("engine.js");
+let moves = [], game = 0, over = false, tally = { you: 0, engine: 0 };
+try { tally = JSON.parse(localStorage.c4) || tally; } catch {}
+
+for (let c = 0; c < 7; c++) {
+  const col = document.createElement("button");
+  col.className = "col";
+  col.innerHTML = '<span class="hole"></span>'.repeat(6);
+  col.onclick = () => drop(c);
+  $("board").append(col);
+  $("bars").append(document.createElement("i"));
+}
+const cols = [...document.querySelectorAll(".col")], bars = [...$("bars").children];
+const say = (text, ai) => { $("status").textContent = text; $("status").className = ai ? "ai" : ""; };
+
+function refresh() {
+  const { height } = new Board(moves), waiting = over || moves.length % 2;
+  cols.forEach((col, c) => {
+    col.setAttribute("aria-disabled", !!(waiting || height[c] > 5));
+    const here = moves.map((m, i) => m === c ? (i % 2 ? "engine" : "you") : 0).filter(Boolean);
+    col.setAttribute("aria-label", `Column ${c + 1}, ${here.length ? "from the bottom: " + here.join(", ") : "empty"}`);
+  });
+  $("tally").textContent = `you ${tally.you} : ${tally.engine} engine`;
+}
+
+function place(c) {
+  const row = new Board(moves).height[c], side = moves.length % 2, disc = document.createElement("span");
+  disc.className = side ? "disc ai" : "disc";
+  disc.style.setProperty("--fall", 6 - row);
+  cols[c].children[row].append(disc);
+  moves.push(c);
+  const won = new Board(moves).won;
+  if (won) {
+    won.forEach(cell => cols[cell / 6 | 0].children[cell % 6].firstChild.classList.add("win"));
+    tally[side ? "engine" : "you"]++;
+    try { localStorage.c4 = JSON.stringify(tally); } catch {}
+    say(side ? "Engine wins. Run it back?" : "You beat it!", side);
+  } else if (moves.length === 42) say("Draw. Respect.");
+  over = !!won || moves.length === 42;
+  refresh();
+}
+
+function drop(c) {
+  if (over || moves.length % 2 || new Board(moves).height[c] > 5) return;
+  place(c);
+  if (over) return;
+  say("Thinking...", true);
+  worker.postMessage({ id: game, moves, ms: 700 });
+}
+
+worker.onmessage = ({ data: d }) => {
+  if (d.id !== game) return;   // answer to a game that was restarted
+  $("nodes").textContent = d.nodes.toLocaleString("en-US");
+  $("depth").textContent = d.depth;
+  const seen = d.scores.map(v => v === null ? null : Math.max(-150, Math.min(150, v))), known = seen.filter(v => v !== null);
+  const lo = Math.min(...known), hi = Math.max(...known);
+  bars.forEach((bar, c) => {
+    bar.style.transform = `scaleY(${seen[c] === null ? 0 : .08 + .92 * (hi === lo ? 1 : (seen[c] - lo) / (hi - lo))})`;
+    bar.className = c === d.column ? "best" : "";
+  });
+  place(d.column);
+  if (!over) say("Your move.");
+};
+worker.onerror = () => say("The engine did not load. Refresh the page.");
+
+document.querySelector(".new").onclick = () => {
+  game++; moves = []; over = false;
+  document.querySelectorAll(".disc").forEach(d => d.remove());
+  say("Your move. You are yellow.");
+  refresh();
+};
+addEventListener("keydown", e => { if (!e.repeat && e.key >= "1" && e.key <= "7" && !e.metaKey && !e.ctrlKey && !e.altKey) drop(e.key - 1); });
+refresh();
+</script>
+</body>
+</html>

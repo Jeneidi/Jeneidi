@@ -4,15 +4,14 @@
 
 <p align="center">
   <a href="https://mjeneidi.com"><img src="assets/chip-website.svg" alt="Website" height="30"></a>&nbsp;
-  <a href="https://www.linkedin.com/in/mohammad-jeneidi"><img src="assets/chip-linkedin.svg" alt="LinkedIn" height="30"></a>&nbsp;
-  <a href="https://mohammadjeneidi.substack.com"><img src="assets/chip-substack.svg" alt="Substack" height="30"></a>
+  <a href="https://www.linkedin.com/in/mohammad-jeneidi"><img src="assets/chip-linkedin.svg" alt="LinkedIn" height="30"></a>
 </p>
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
 ### `> shipped`
 
-<p align="center"><img src="live/stats.svg" alt="Public work and AI and ML apps live now, refreshed daily" width="94%"></p>
+<p align="center"><img src="assets/stats.svg" alt="Public work and AI and ML apps live now, refreshed daily" width="94%"></p>
 
 <p align="center">
   <a href="https://siliconloop.vercel.app" title="An agent writes Verilog, a testbench judges it, errors go back. 60 hard VerilogEval problems"><img src="assets/tile-siliconloop.svg" alt="siliconloop: AI-written chip code passing hard tests went from 73% to 98%" width="31%"></a>
@@ -27,20 +26,9 @@
 
 ### `> play my engine`
 
-Click a column. You are yellow.
-
-<!--c4-->
-<p align="center"><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+1&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c1-4e231119ea.svg" alt="Drop in column 1" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+2&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c2-c07128e8f6.svg" alt="Drop in column 2" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+3&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c3-507cc1af53.svg" alt="Drop in column 3" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+4&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c4-90f302e2a4.svg" alt="Drop in column 4" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+5&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c5-39e6db8307.svg" alt="Drop in column 5" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+6&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c6-f5284a3897.svg" alt="Drop in column 6" width="7%"></a><a href="https://github.com/Jeneidi/Jeneidi/issues/new?title=c4%3A+drop+in+column+7&body=Press+Create.+The+engine+answers+in+under+a+minute."><img src="live/c7-22b16798e1.svg" alt="Drop in column 7" width="7%"></a></p>
-<p align="center"><img src="live/panel-08d902c70f.svg" alt="Score, last player and what the engine searched" width="49%"></p>
-<!--/c4-->
-
-<details>
-<summary><code>how it thinks</code></summary>
-<br>
-
-Your click opens an issue. A GitHub Action wakes [the engine](src/live.py), which runs alpha-beta search over bitboards, redraws the board and closes the issue. No server, no dependencies, one shared game for everyone.
-
-</details>
+<p align="center">
+  <a href="https://jeneidi.github.io/Jeneidi/"><img src="assets/game.svg" alt="Beat my engine: play Connect 4 in your browser" width="94%"></a>
+</p>
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
@@ -63,5 +51,5 @@ Your click opens an issue. A GitHub Action wakes [the engine](src/live.py), whic
 ### `> stack`
 
 <p align="center">
-  <img src="assets/stack.svg" alt="Claude Code, Codex, Antigravity, Claude API, OpenAI API, MCP, n8n, Python, C++, PyTorch, scikit-learn, FastAPI, Azure, TypeScript" width="94%">
+  <img src="assets/stack.svg" alt="Claude Code, Codex, Antigravity, Claude API, OpenAI API, MCP, n8n, Azure, Python, C++, PyTorch, scikit-learn, FastAPI" width="94%">
 </p>

@@ -1,29 +1,23 @@
 name: live
 
 on:
-  issues:
-    types: [opened]
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
-  live:
-    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'c4:')
+  stats:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: live   # one at a time; each run plays every waiting move, so a skipped run loses nothing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
       - run: |
+          python3 src/stats.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 src/live.py ${{ github.event_name != 'issues' && '--stats' || '' }}
+          git diff --quiet || { git commit -qam "Refresh live stats" && git pull -q --rebase && git push -q; }
         env:
           GH_TOKEN: ${{ github.token }}

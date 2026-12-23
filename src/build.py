@@ -87,9 +87,9 @@ def banner():
 
 
 # ---- small parts ----
-def chip(label, solid=False):
+def chip(label):
     w = width(label, 2) + 28
-    return svg(w, 30, frame(0, 0, w, 30, AI, AI if solid else BG) + text(label, 14, 8, 2, BG if solid else AI), "", label)
+    return svg(w, 30, frame(0, 0, w, 30, AI, BG) + text(label, 14, 8, 2, AI), "", label)
 
 
 def divider():
@@ -125,9 +125,44 @@ def tiles():
     yield "crash-narrative-auditor", "99.9%", ("OF AI QUOTES MATCH", "THE SOURCE EXACTLY"), ticks, "@keyframes o{0%{opacity:.15}8%,85%{opacity:1}100%{opacity:.15}}.o{animation:o 5s infinite}", c[5]
 
 
+# ---- the board that links to docs/index.html: the engine (teal) beating a weaker copy of itself ----
+GAME = [3, 3, 3, 3, 2, 4, 1, 0, 1, 4, 4, 4, 2, 2, 2, 4, 2, 3, 3, 2, 4, 5, 0, 5, 5, 5, 0, 0, 0, 0, 1, 1]
+
+
+def disc(cx, cy, fill, hollow=False):
+    d = "".join(rect(cx - w, cy - 18 + i * 4, 2 * w, 4, fill) for i, w in enumerate((8, 12, 16, 16, 16, 16, 16, 12, 8)))
+    return d + (rect(cx - 6, cy - 6, 12, 12, "#1d2a3f") if hollow else "")
+
+
+def game():
+    W, H, S = 900, 312, 20
+    x0, y0, step = 24, 18, 46
+    o = [frame(0, 0, W, H), frame(x0, y0, 7 * step + 6, 6 * step, "#3a4d6b", "#1d2a3f")]
+    o += [disc(x0 + 26 + c * step, y0 + 23 + r * step, BG) for c in range(7) for r in range(6)]
+    height, taken, css = [0] * 7, {}, ""
+    for i, c in enumerate(GAME):
+        r, height[c] = height[c], height[c] + 1
+        taken[c, r] = i % 2
+        a = 3 + i * 2.4
+        css += (f"@keyframes g{i}{{0%,{a:.2f}%{{opacity:0;transform:translateY({-(6 - r) * step}px)}}{a + .01:.2f}%{{opacity:1;transform:translateY({-(5 - r) * step}px)}}"
+                f"{a + 1.6:.2f}%,97%{{opacity:1;transform:none}}98%,100%{{opacity:0}}}}.g{i}{{animation:g{i} {S}s infinite ease-in}}")
+        o.append(f'<g class="g{i}">{disc(x0 + 26 + c * step, y0 + 23 + (5 - r) * step, (YOU, AI)[i % 2], i % 2)}</g>')
+    win = next(cells for c in range(7) for r in range(6) for dc, dr in ((1, 0), (0, 1), (1, 1), (1, -1))
+               for cells in [[(c + dc * k, r + dr * k) for k in range(4)]] if all(taken.get(p) == 1 for p in cells))
+    o += [f'<g class="w">{disc(x0 + 26 + c * step, y0 + 23 + (5 - r) * step, INK, True)}</g>' for c, r in win]
+    o.append(text("BEAT MY", 400, 40, 8, INK) + text("ENGINE", 400, 112, 8, AI))
+    o.append(text("MILLIONS OF POSITIONS", 402, 188, 2, DIM) + text("SEARCHED PER MOVE", 402, 208, 2, DIM))
+    o.append(f'<g class="p">{frame(400, 240, 236, 48, YOU, YOU)}{text("PLAY NOW", 518, 254, 3, BG, "middle")}</g>')
+    return svg(W, H, "".join(o), css + f"@keyframes w{{0%,82%,86%,90%,94%,100%{{opacity:0}}84%,88%,92%,96%{{opacity:1}}}}.w{{opacity:0;animation:w {S}s infinite steps(1)}}"
+               "@keyframes p{50%{transform:translateY(-4px)}}.p{animation:p 1.6s infinite steps(3)}", "Beat my engine: play Connect 4")
+
+
 # ---- stack: logos from skill-icons and lobe-icons (MIT) and simple-icons (CC0), kept in src/icons ----
-STACK = [[("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("mcp", "MCP"), ("n8n", "N8N")],
-         [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN"), ("fastapi", "FASTAPI"), ("azure", "AZURE"), ("ts", "TYPESCRIPT")]]
+STACK = [[("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("mcp", "MCP"), ("n8n", "N8N"), ("azure", "AZURE")],
+         [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN"), ("fastapi", "FASTAPI")]]
+
+
+SQUARE = {"py", "cpp", "pytorch", "sklearn", "fastapi", "azure"}   # these files already draw their own tile
 
 
 def stack():
@@ -138,11 +173,11 @@ def stack():
             raw = re.sub(r'\bid="', f'id="{key}-', re.sub(r"url\(#", f"url(#{key}-", raw)).replace('href="#', f'href="#{key}-')
             raw = re.sub(r"<title>.*?</title>", "", raw)
             box, inner = re.search(r'viewBox="([^"]+)"', raw)[1], raw[raw.index(">") + 1:raw.rindex("</svg>")]
-            x, y = 28 + i * 124, 8 + row * 116
-            full = row == 1
+            x, y = 450 - len(icons) * 55 + i * 110, 8 + row * 116
+            full = key in SQUARE
             art = f'<svg x="{0 if full else 13}" y="{0 if full else 13}" width="{64 if full else 38}" height="{64 if full else 38}" viewBox="{box}" fill="{"none" if full else INK}">{inner}</svg>'
             back = "" if full else '<rect width="64" height="64" rx="15" fill="#242938"/>'
-            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 24} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 56, y + 76, 1.5, "#7d8590", "middle"))
+            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 23} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 55, y + 76, 1.5, "#7d8590", "middle"))
     return svg(900, 226, "".join(out), "@keyframes i{0%,12%,100%{transform:none}6%{transform:translateY(-6px)}}.i{animation:i 5s infinite ease-in-out}", "Stack")
 
 
@@ -195,8 +230,8 @@ def loop(third):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    files = {"banner": banner(), "divider": divider(), "loop": loop(THIRD), "stack": stack()}
-    files |= {f"chip-{n}": chip(n.upper(), n == "website") for n in ("website", "linkedin", "substack")}
+    files = {"banner": banner(), "divider": divider(), "loop": loop(THIRD), "stack": stack(), "game": game()}
+    files |= {f"chip-{n}": chip(n.upper()) for n in ("website", "linkedin")}
     files |= {f"tile-{n}": tile(n.upper(), *rest) for n, *rest in tiles()}
     for n, s in files.items():
         (OUT / f"{n}.svg").write_text(s)
