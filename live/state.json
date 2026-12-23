@@ -1,0 +1,11 @@
+{
+ "moves": [],
+ "score": {
+  "humans": 0,
+  "engine": 0,
+  "draws": 0
+ },
+ "last": null,
+ "think": null,
+ "last_issue": 0
+}
