@@ -1,0 +1,184 @@
+"""Draws every static SVG in assets/. Run: python3 src/build.py"""
+import math
+import random
+from pathlib import Path
+from pixel import *
+
+OUT = Path(__file__).parent.parent / "assets"
+
+
+# ---- banner: a name denoises while real gradient descent runs on a real surface ----
+def loss(x, y):
+    bumps = .55 * math.exp(-((x - .1) ** 2 + (y + .9) ** 2) * 3) + .5 * math.exp(-((x + .9) ** 2 + (y - .3) ** 2) * 3)
+    return .16 * ((x - .75) ** 2 + (y - .6) ** 2) + bumps + .05 * math.sin(4 * x) * math.sin(4 * y) + .05
+
+
+def descend(x, y, steps, lr=.42, beta=.72, e=1e-4):
+    vx = vy = 0
+    path = [(x, y)]
+    for _ in range(steps):
+        gx = (loss(x + e, y) - loss(x - e, y)) / (2 * e)
+        gy = (loss(x, y + e) - loss(x, y - e)) / (2 * e)
+        vx, vy = beta * vx - lr * gx, beta * vy - lr * gy
+        x, y = x + vx, y + vy
+        path.append((x, y))
+    return path
+
+
+def banner():
+    W, H, S, N, A, B = 1280, 400, 11, 20, 14, 6
+    A0, A1, OUTRO = 5, 38, 94
+    rnd = random.Random(7)
+    tl = Timeline(S, OUTRO)
+    grid = [[loss(-1.6 + 3.2 * i / (N - 1), -1.6 + 3.2 * j / (N - 1)) for j in range(N)] for i in range(N)]
+    lo, hi = min(map(min, grid)), max(map(max, grid))
+    norm = lambda v: (v - lo) / (hi - lo)
+    ox, oy = 966, 92
+    top = lambda i, j: (ox + (i - j) * A, oy + (i + j) * B - round(norm(grid[i][j]) * 22) * 5 + 40)
+    path = descend(-1.45, -.75, 24, lr=.3, beta=.8)
+    snap = [tuple(max(0, min(N - 1, round((c + 1.6) / 3.2 * (N - 1)))) for c in p) for p in path]
+    at = lambda k: A0 + (A1 - A0) * k / (len(path) - 1)
+    end = snap[-1]
+
+    out = [rect(0, 0, W, H, BG)]
+    out += [rect(x, 0, 1, H, "#141a23") for x in range(0, W, 40)] + [rect(0, y, W, 1, "#141a23") for y in range(0, H, 40)]
+    out += [rect(rnd.randrange(0, W, 4), rnd.randrange(0, H, 4), 4, 4, ramp(rnd.random()), f'class="s" style="animation-delay:-{rnd.random() * 6:.1f}s"') for _ in range(46)]
+    first = {}
+    for k, c in enumerate(snap):
+        first.setdefault(c, k)
+    for i, j in sorted(((i, j) for i in range(N) for j in range(N)), key=sum):
+        x, y = top(i, j)
+        t = norm(grid[i][j])
+        base = oy + (i + j) * B + 50
+        c = .12 + .8 * t
+        d = round(math.dist((i, j), end) * .055, 2)
+        g = (f'<path fill="{ramp(c)}" d="M{x:g} {y:g}l{A} {B}l-{A} {B}l-{A}-{B}z"/>'
+             f'<path fill="{ramp(c, .62)}" d="M{x - A:g} {y + B:g}l{A} {B}V{base + B * 2:g}l-{A}-{B}z"/>'
+             f'<path fill="{ramp(c, .42)}" d="M{x + A:g} {y + B:g}l-{A} {B}V{base + B * 2:g}l{A}-{B}z"/>')
+        if (i, j) in first:
+            g += f'<path fill="#fff" {tl.show(round(at(first[i, j]), 2))} d="M{x:g} {y + 2:g}l{A - 4} {B - 2}l-{A - 4} {B - 2}l-{A - 4}-{B - 2}z"/>'
+        out.append(f'<g class="r" style="animation-delay:{d}s">{g}</g>')
+    pts = [top(*c) for c in snap]
+    kf = "".join(f"{at(k):.2f}%{{transform:translate({x:g}px,{y:g}px)}}" for k, (x, y) in enumerate(pts))
+    ex, ey = pts[-1]
+    sx, sy = pts[0]
+    out.append(f'<g class="ball" style="transform:translate({ex:g}px,{ey:g}px)"><path class="halo" fill="{YOU}" opacity=".28" d="M0-24l22 14v18l-22 14l-22-14v-18z"/>'
+               f'<path fill="#fffbd0" d="M0-15l12 6l-12 6l-12-6z"/><path fill="{YOU}" d="M-12-9l12 6v13l-12-6z"/><path fill="#c9a90c" d="M12-9l-12 6v13l12-6z"/></g>')
+    for k, p in enumerate(path):
+        vis = tl.show(round(at(k), 2) if k else 0.01, round(at(k + 1), 2) if k < len(path) - 1 else None)
+        out.append(text(f"STEP {k:02d}  LOSS {loss(*p):.3f}", 64, 346, 3, YOU if k == len(path) - 1 else INK, "start", vis))
+
+    out.append(text("// LLM + AGENT SYSTEMS", 64, 62, 3, AI))
+    for row, word in enumerate(("MOHAMMAD", "JENEIDI")):
+        for c, r in cells(word):
+            x, y = 64 + c * 11, 104 + row * 96 + r * 11
+            tx, ty = rnd.randrange(20, 640, 11) - x, rnd.randrange(20, 370, 11) - y
+            out.append(rect(x, y, 11, 11, INK, f'class="d" style="--x:{tx}px;--y:{ty}px;--u:{rnd.randrange(-6, 7) * 11}px;--v:{rnd.randrange(-6, 7) * 11}px;--c:{ramp(.25 + .75 * rnd.random())}"'))
+    out.append(rect(64 + 42 * 11, 200, 33, 77, YOU, 'class="cur"'))
+    out.append(text("BUILD IT. THEN PROVE IT WORKS.", 64, 306, 3, DIM))
+    css = (tl.css() + f"@keyframes d{{0%{{transform:translate(var(--x),var(--y));fill:var(--c);opacity:.75}}14%{{transform:translate(calc(var(--x)*.55 + var(--v)),calc(var(--y)*.55 + var(--u)));fill:var(--c);opacity:.85}}"
+           f"26%{{transform:translate(var(--u),var(--v));fill:var(--c);opacity:1}}{A1}%,{OUTRO}%{{transform:none;fill:{INK};opacity:1}}100%{{transform:translate(var(--x),var(--y));fill:var(--c);opacity:.75}}}}"
+           f".d{{animation:d {S}s infinite;animation-timing-function:steps(9)}}"
+           f"@keyframes ball{{0%{{transform:translate({sx:g}px,{sy:g}px)}}{kf}{OUTRO}%{{transform:translate({ex:g}px,{ey:g}px)}}100%{{transform:translate({sx:g}px,{sy:g}px)}}}}.ball{{animation:ball {S}s infinite linear}}"
+           f"@keyframes r{{0%,{A1}%{{transform:none}}{A1 + 1.6}%{{transform:translateY(-13px)}}{A1 + 4}%{{transform:translateY(3px)}}{A1 + 5.5}%,100%{{transform:none}}}}.r{{animation:r {S}s infinite ease-out}}"
+           "@keyframes h{50%{opacity:.08}}.halo{animation:h 1.6s infinite}@keyframes c{50%{opacity:0}}.cur{animation:c 1.1s infinite steps(1)}@keyframes s{50%{opacity:.05}}.s{opacity:.45;animation:s 6s infinite steps(6)}")
+    return svg(W, H, "".join(out), css, "Mohammad Jeneidi. LLM and agent systems. Build it, then prove it works.")
+
+
+# ---- small parts ----
+def chip(label, solid=False):
+    w = width(label, 2) + 28
+    return svg(w, 30, frame(0, 0, w, 30, AI, AI if solid else BG) + text(label, 14, 8, 2, BG if solid else AI), "", label)
+
+
+def divider():
+    body = rect(0, 11, 560, 2, LINE) + rect(720, 11, 560, 2, LINE)
+    body += "".join(rect(576 + i * 14, 7, 10, 10, ramp(.15 + i / 11), f'class="t" style="animation-delay:{i * .12:.2f}s"') for i in range(10))
+    return svg(1280, 24, body, "@keyframes t{0%,40%,100%{transform:none}20%{transform:translateY(-6px)}}.t{animation:t 2.4s infinite steps(4)}")
+
+
+# ---- project tiles: each has its own tiny animation ----
+def tile(name, metric, unit, art, css, tone):
+    W, H = 220, 176
+    body = frame(0, 0, W, H) + f'<g transform="translate(18 16)">{art}</g>' + text(metric, 18, 84, 5, tone) + text(name, 18, 131, 2, INK) + text(unit, 18, 151, 2, DIM)
+    return svg(W, H, body, css, f"{name}: {metric} {unit}")
+
+
+def tiles():
+    c = [ramp(t) for t in (.35, .5, .62, .75, .88, 1)]
+    bars = "".join(rect(0, i * 13, w, 9, c[5 - i], f'class="b{i}"') for i, w in enumerate((176, 132, 100, 60)))
+    yield "lodestone", "96.3%", "RECALL AT 5", bars, ("@keyframes u{0%,20%{transform:translateY(39px)}45%,90%{transform:none}100%{transform:translateY(39px)}}@keyframes w{0%,20%{transform:translateY(-13px)}45%,90%{transform:none}100%{transform:translateY(-13px)}}"
+        ".b0{animation:u 4s infinite steps(9)}.b1,.b2,.b3{animation:w 4s infinite steps(3)}"), c[5]
+    wave = "".join(f"h16v{-28 if i % 2 else 28}" for i in range(28))
+    yield "siliconloop", "98.3%", "AFTER FEEDBACK", (f'<svg width="184" height="56"><path class="m" d="M0 6{wave}" fill="none" stroke="{c[3]}" stroke-width="4"/>'
+        f'<path class="n" d="M0 44{"h40v8h24v-8" * 8}" fill="none" stroke="{c[1]}" stroke-width="4"/></svg>'), "@keyframes m{to{transform:translateX(-64px)}}.m{animation:m 2s infinite linear}.n{animation:m 4s infinite linear}", c[4]
+    diff = "".join(rect(0, i * 11, 6, 7, c[2] if i != 3 else BAD) + rect(12, i * 11, w, 7, c[1] if i != 3 else BAD, 'class="f"' if i == 3 else "") for i, w in enumerate((120, 156, 92, 140, 72)))
+    yield "sidetrack", "1.000", "PREC + RECALL", diff, "@keyframes f{0%,40%{transform:none}50%,90%{transform:translateX(26px)}}.f{animation:f 3s infinite steps(4)}", c[3]
+    rnd = random.Random(3)
+    scan = "".join(rect(x * 12, y * 12, 8, 8, BAD if (x, y) in {(4, 1), (10, 3), (12, 0)} else LINE, f'class="q" style="animation-delay:{x * .15 - .1:.2f}s"' if (x, y) in {(4, 1), (10, 3), (12, 0)} else "") for x in range(15) for y in range(5))
+    yield "mcp-sentinel", "14", "THREAT CLASSES", scan + rect(0, -4, 4, 62, c[5], 'class="z"'), "@keyframes z{to{transform:translateX(180px)}}.z{animation:z 2.25s infinite linear}@keyframes q{0%{opacity:1}100%{opacity:.35}}.q{animation:q 2.25s infinite}", c[5]
+    shots = "".join(rect(0, y, 14, 6, BAD, f'class="p" style="animation-delay:-{d}s"') for y, d in ((4, 0), (18, .9), (32, .4), (46, 1.3)))
+    yield "promptarmor", "206", "ATTACKS", shots + rect(128, 0, 8, 56, c[3]) + rect(140, 6, 8, 44, c[2]) + rect(152, 14, 8, 28, c[1]), "@keyframes p{0%{transform:none;opacity:1}70%{transform:translateX(112px);opacity:1}71%,100%{transform:translateX(112px);opacity:0}}.p{animation:p 1.8s infinite steps(14)}", c[4]
+    ticks = "".join(rect(x * 18, y * 15, 12, 10, c[2 + y], f'class="o" style="animation-delay:{(y * 10 + x) * .05:.2f}s"') for y in range(4) for x in range(10))
+    yield "toolproof", "40", "HARD TEST CASES", ticks, "@keyframes o{0%{opacity:.15}8%,85%{opacity:1}100%{opacity:.15}}.o{animation:o 5s infinite}", c[3]
+    chunks = "".join(rect(i * 30, y, 28, 14, c[(i + n) % 6], f'class="x{i}"') for n, y in enumerate((0, 20, 40)) for i in range(6))
+    yield "chunklab", "93.1%", "RECALL AT 10", f'<g transform="scale(.9 1)">{chunks}</g>', "".join(f"@keyframes x{i}{{0%,20%,100%{{transform:none}}50%,80%{{transform:translateX({(i // 2) * 9 - 2}px)}}}}.x{i}{{animation:x{i} 3.6s infinite steps(5)}}" for i in range(6)), c[5]
+    line = "".join(rect(i * 8, 12 + (0 if i < 13 else (i - 12) * 3.6) + rnd.choice((0, 3, 6)), 6, 6, c[3] if i < 13 else BAD, f'class="g" style="animation-delay:{i * .1:.1f}s"') for i in range(23))
+    yield "driftwatch", "6,587", "SESSIONS", line, "@keyframes g{0%{opacity:0}4%,85%{opacity:1}95%,100%{opacity:0}}.g{animation:g 4.5s infinite backwards}", c[4]
+
+
+# ---- the agent loop: a real recorded run from github.com/Jeneidi/siliconloop (site/data/results.json) ----
+RUN = "..+++..+..++.+++++.....+....+...++.................x........"   # . passed first try, + fixed by feedback, x never passed
+THIRD = {4}                                                          # Prob155 needed two rounds of feedback
+
+
+def loop(third):
+    W, H = 900, 412
+    tl = Timeline(15)
+    mono = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13"'
+    t = lambda s, x, y, fill, cls="": f'<text x="{x}" y="{y}" fill="{fill}" xml:space="preserve" {mono} {cls}>{s.replace("&", "&amp;").replace("<", "&lt;")}</text>'
+    dot = lambda x, y, col: rect(x, y, 10, 10, col, 'class="bl"')
+    o = [frame(0, 0, 440, H), rect(2, 38, 436, 2, LINE), dot(16, 15, YOU), text("AGENT", 36, 13, 2), text("CLAUDE HAIKU 5.5", 424, 13, 2, DIM, "end")]
+    o += [frame(456, 0, 444, 190), rect(458, 38, 440, 2, LINE), dot(472, 15, AI), text("TESTBENCH", 492, 13, 2), text("ICARUS VERILOG", 884, 13, 2, DIM, "end")]
+    o += [frame(456, 206, 444, 206), rect(458, 244, 440, 2, LINE), dot(472, 221, OK), text("60 HARD PROBLEMS", 492, 219, 2)]
+    a = ["case (state)", "  S:     next_state = data ? S1 : S;", "  S1:    next_state = data ? S11 : S;", "  S11:   next_state = data ? S11 : S110;", "  S110:  next_state = data ? B0 : S;"]
+    b = ["case (state)", "  S:     if (data) next_state = S1;", "  S1:    if (data) next_state = S11; else ...", "  S11:   if (!data) next_state = S110;", "  S110:  if (data) next_state = B0; else ..."]
+    o.append(text("ATTEMPT 1", 18, 58, 2, DIM, extra=tl.show(3)))
+    for i, s in enumerate(a):
+        o.append(t(s, 18, 98 + i * 22, INK, tl.show(5 + i * 3)))
+        if i:
+            o.append(rect(10, 85 + i * 22, 420, 18, BAD, f'fill-opacity=".2" {tl.show(30)}'))
+    o.append(text("ATTEMPT 2", 18, 226, 2, DIM, extra=tl.show(42)))
+    for i, s in enumerate(b):
+        o.append(t(s, 18, 266 + i * 22, INK, tl.show(44 + i * 3)))
+        if i:
+            o.append(rect(10, 253 + i * 22, 420, 18, OK, f'fill-opacity=".18" {tl.show(62)}'))
+    o.append(rect(18, 384, 10, 14, YOU, 'class="bl"'))
+    for i, (s, f, at) in enumerate([("$ iverilog candidate.sv test.sv", DIM, 22), (":26: error: requires an explicit cast.", BAD, 25), ("6 error(s) during elaboration.", BAD, 28),
+                                    ("> error sent back to the agent", YOU, 36), ("Mismatches: 0 in 5069 samples", OK, 60)]):
+        o.append(t(s, 472, 64 + i * 22, f, tl.show(at)))
+    o.append(text("PASS", 884, 160, 3, OK, "end", tl.show(62)))
+    phases = [(28, 66, 44, "1 TRY"), (66, 78, 58, "2 TRIES"), (78, None, 59, "3 TRIES")]
+    for p, q, n, lab in phases:
+        o.append(text(f"{n / 60:.1%}", 884, 216, 3, OK, "end", tl.show(p, q)))
+        o.append(text(f"{n}/60 AFTER {lab}", 472, 386, 2, INK, extra=tl.show(p, q)))
+    for i, ch in enumerate(RUN):
+        x, y = 472 + i % 15 * 27.6, 260 + i // 15 * 29
+        o.append(rect(x, y, 22, 22, LINE))
+        fixed = {".": 28, "+": 78 if i in third else 66, "x": None}[ch]
+        if fixed != 28:
+            o.append(rect(x, y, 22, 22, BAD, tl.show(28, fixed)))
+        if fixed:
+            o.append(rect(x, y, 22, 22, OK, tl.show(fixed)))
+    return svg(W, H, "".join(o), tl.css() + "@keyframes bl{50%{opacity:.25}}.bl{animation:bl 1.2s infinite steps(1)}",
+               "Recorded siliconloop run: attempt 1 fails with 6 compile errors, the errors go back to the agent, attempt 2 passes with 0 mismatches in 5069 samples. Across 60 problems: 44, then 58, then 59 pass.")
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    files = {"banner": banner(), "divider": divider(), "loop": loop(THIRD)}
+    files |= {f"chip-{n}": chip(n.upper(), n == "website") for n in ("website", "linkedin", "substack")}
+    files |= {f"tile-{n}": tile(n.upper(), *rest) for n, *rest in tiles()}
+    for n, s in files.items():
+        (OUT / f"{n}.svg").write_text(s)
+        print(n, len(s))
