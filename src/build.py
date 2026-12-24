@@ -93,8 +93,10 @@ def chip(label):
 
 
 def divider():
-    body = rect(0, 11, 560, 2, LINE) + rect(720, 11, 560, 2, LINE)
-    body += "".join(rect(576 + i * 14, 7, 10, 10, ramp(.15 + i / 11), f'class="t" style="animation-delay:{i * .12:.2f}s"') for i in range(10))
+    n = 66   # blocks in the streak, 14 px each; the delay spreads one full wave across them
+    x0 = (1280 - n * 14 + 4) / 2
+    body = rect(0, 11, x0 - 16, 2, LINE) + rect(1280 - x0 + 16, 11, x0 - 16, 2, LINE)
+    body += "".join(rect(x0 + i * 14, 7, 10, 10, ramp(.15 + .85 * i / (n - 1)), f'class="t" style="animation-delay:{i * 2.4 / n - 2.4:.2f}s"') for i in range(n))
     return svg(1280, 24, body, "@keyframes t{0%,40%,100%{transform:none}20%{transform:translateY(-6px)}}.t{animation:t 2.4s infinite steps(4)}")
 
 
@@ -158,27 +160,33 @@ def game():
 
 
 # ---- stack: logos from skill-icons and lobe-icons (MIT) and simple-icons (CC0), kept in src/icons ----
-STACK = [[("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("mcp", "MCP"), ("n8n", "N8N"), ("azure", "AZURE")],
-         [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN"), ("fastapi", "FASTAPI")]]
+STACK = [("AI", [("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("huggingface", "HUGGING FACE"), ("ollama", "OLLAMA"), ("mcp", "MCP")]),
+         ("CODE + ML", [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN")]),
+         ("BACKEND", [("supabase", "SUPABASE"), ("stripe", "STRIPE"), ("vercel", "VERCEL"), ("cloudflare", "CLOUDFLARE"), ("azure", "AZURE"), ("fastapi", "FASTAPI")]),
+         ("TOOLS", [("git", "GIT"), ("github", "GITHUB"), ("vscode", "VS CODE"), ("n8n", "N8N")])]
 
-
-SQUARE = {"py", "cpp", "pytorch", "sklearn", "fastapi", "azure"}   # these files already draw their own tile
+SQUARE = {"py", "cpp", "pytorch", "sklearn", "fastapi", "azure", "supabase", "vercel", "cloudflare", "git", "github", "vscode"}   # these files already draw their own tile
 
 
 def stack():
     out = []
-    for row, icons in enumerate(STACK):
+    for row, (group, icons) in enumerate(STACK):
+        top = row * 142
+        out.append(text(group, 450, top + 4, 2, AI, "middle"))
+        half = width(group, 2) / 2 + 16
+        out.append(rect(10, top + 10, 440 - half, 2, LINE) + rect(450 + half, top + 10, 440 - half, 2, LINE))
         for i, (key, label) in enumerate(icons):
             raw = (Path(__file__).parent / "icons" / f"{key}.svg").read_text().strip()
             raw = re.sub(r'\bid="', f'id="{key}-', re.sub(r"url\(#", f"url(#{key}-", raw)).replace('href="#', f'href="#{key}-')
             raw = re.sub(r"<title>.*?</title>", "", raw)
             box, inner = re.search(r'viewBox="([^"]+)"', raw)[1], raw[raw.index(">") + 1:raw.rindex("</svg>")]
-            x, y = 450 - len(icons) * 55 + i * 110, 8 + row * 116
+            x, y = 450 - len(icons) * 55 + i * 110, top + 36
             full = key in SQUARE
             art = f'<svg x="{0 if full else 13}" y="{0 if full else 13}" width="{64 if full else 38}" height="{64 if full else 38}" viewBox="{box}" fill="{"none" if full else INK}">{inner}</svg>'
             back = "" if full else '<rect width="64" height="64" rx="15" fill="#242938"/>'
-            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 23} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 55, y + 76, 1.5, "#7d8590", "middle"))
-    return svg(900, 226, "".join(out), "@keyframes i{0%,12%,100%{transform:none}6%{transform:translateY(-6px)}}.i{animation:i 5s infinite ease-in-out}", "Stack")
+            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 23} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 55, y + 74, 1.5, "#7d8590", "middle"))
+    names = ". ".join(f"{g}: {', '.join(n for _, n in icons)}" for g, icons in STACK)
+    return svg(900, len(STACK) * 142 - 16, "".join(out), "@keyframes i{0%,12%,100%{transform:none}6%{transform:translateY(-6px)}}.i{animation:i 5s infinite ease-in-out}", f"Stack. {names}")
 
 
 # ---- the agent loop: a real recorded run from github.com/Jeneidi/siliconloop (site/data/results.json) ----
