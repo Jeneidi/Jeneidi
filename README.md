@@ -42,9 +42,9 @@
 
 ### `> whoami`
 
-- Honors CS and Math at Florida State, class of 2028.
-- AI engineer: I build agents, retrieval systems and the tests that keep them honest.
-- AI enthusiast, deep into agent orchestration: teams of agents that plan, build and check each other's work.
+<p align="center">
+  <img src="assets/whoami.svg" alt="Mohammad Jeneidi. Honors CS and Math at Florida State, class of 2028. AI: agents, retrieval and tests that keep them honest. Agents: teams that plan, build and check each other's work. Quest: build it, then prove it works." width="100%">
+</p>
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
