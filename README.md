@@ -43,8 +43,8 @@
 ### `> whoami`
 
 - Honors CS and Math at Florida State, class of 2028.
-- Researching private graph neural networks: [PyGIP#35](https://github.com/LabRAI/PyGIP/pull/35).
-- 3rd of 130+ teams, 1st in division, FSU ACM Spring 2026.
+- AI engineer: I build agents, retrieval systems and the tests that keep them honest.
+- AI enthusiast, deep into agent orchestration: teams of agents that plan, build and check each other's work.
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
