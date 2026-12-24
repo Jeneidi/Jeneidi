@@ -51,5 +51,5 @@
 ### `> stack`
 
 <p align="center">
-  <img src="assets/stack.svg" alt="Stack. AI: Claude Code, Codex, Antigravity, Claude API, OpenAI API, Hugging Face, Ollama, MCP. Code and ML: Python, C++, PyTorch, scikit-learn. Backend: Supabase, Stripe, Vercel, Cloudflare, Azure, FastAPI. Tools: Git, GitHub, VS Code, n8n." width="94%">
+  <img src="assets/stack.svg" alt="Stack. AI: Claude Code, Codex, Antigravity, Claude API, OpenAI API, MCP. ML: Hugging Face, Ollama, PyTorch, scikit-learn. Code: Python, C++, FastAPI. Backend: Supabase, Stripe, Vercel, Cloudflare, Azure. Tools: Git, GitHub, VS Code, n8n." width="100%">
 </p>

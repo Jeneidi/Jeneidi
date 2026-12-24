@@ -159,34 +159,55 @@ def game():
                "@keyframes p{50%{transform:translateY(-4px)}}.p{animation:p 1.6s infinite steps(3)}", "Beat my engine: play Connect 4")
 
 
-# ---- stack: logos from skill-icons and lobe-icons (MIT) and simple-icons (CC0), kept in src/icons ----
-STACK = [("AI", [("claudecode", "CLAUDE CODE"), ("codex", "CODEX"), ("antigravity", "ANTIGRAVITY"), ("claude", "CLAUDE API"), ("openai", "OPENAI API"), ("huggingface", "HUGGING FACE"), ("ollama", "OLLAMA"), ("mcp", "MCP")]),
-         ("CODE + ML", [("py", "PYTHON"), ("cpp", "C++"), ("pytorch", "PYTORCH"), ("sklearn", "SKLEARN")]),
-         ("BACKEND", [("supabase", "SUPABASE"), ("stripe", "STRIPE"), ("vercel", "VERCEL"), ("cloudflare", "CLOUDFLARE"), ("azure", "AZURE"), ("fastapi", "FASTAPI")]),
-         ("TOOLS", [("git", "GIT"), ("github", "GITHUB"), ("vscode", "VS CODE"), ("n8n", "N8N")])]
+# ---- stack: an inventory window after github.com/ZakiNazal; logos from devicon, skill-icons and lobe-icons (MIT) and simple-icons (CC0) ----
+STACK = [("AI", "#e0a93b", [("claudecode", "Claude Code"), ("codex", "Codex"), ("antigravity", "Antigravity"), ("claude", "Claude API"), ("openai", "OpenAI API"), ("mcp", "MCP")]),
+         ("ML", "#4fa8ff", [("huggingface", "Hugging Face"), ("ollama", "Ollama"), ("pytorch", "PyTorch"), ("sklearn", "scikit-learn")]),
+         ("CODE", "#3fb950", [("py", "Python"), ("cpp", "C++"), ("fastapi", "FastAPI")]),
+         ("BACKEND", "#ff7a59", [("supabase", "Supabase"), ("stripe", "Stripe"), ("vercel", "Vercel"), ("cloudflare", "Cloudflare"), ("azure", "Azure")]),
+         ("TOOLS", "#b8a9f5", [("git", "Git"), ("github", "GitHub"), ("vscode", "VS Code"), ("n8n", "n8n")])]
+TILE = {"stripe": "#635bff", "sklearn": "#ffffff"}   # logos that need their brand tile behind them
 
-SQUARE = {"py", "cpp", "pytorch", "sklearn", "fastapi", "azure", "supabase", "vercel", "cloudflare", "git", "github", "vscode"}   # these files already draw their own tile
+
+def logo(key, x, y, size):
+    raw = (Path(__file__).parent / "icons" / f"{key}.svg").read_text().strip()
+    raw = re.sub(r'\bid="', f'id="{key}-', re.sub(r"url\(#", f"url(#{key}-", raw)).replace("xlink:href", "href").replace('href="#', f'href="#{key}-')
+    raw = re.sub(r"<title>.*?</title>", "", raw[raw.index("<svg"):])
+    box, inner = re.search(r'viewBox="([^"]+)"', raw)[1], raw[raw.index(">") + 1:raw.rindex("</svg>")]
+    back, pad = "", 0
+    if key in TILE:
+        back, pad = f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="9" fill="{TILE[key]}"/>', 9 if key == "stripe" else 3
+    return f'{back}<svg x="{x + pad}" y="{y + pad}" width="{size - 2 * pad}" height="{size - 2 * pad}" viewBox="{box}" fill="#fff" color="#fff">{inner}</svg>'
+
+
+def slot(x, y, w, h, line, fill):
+    ring = lambda i, c: f'<path d="M{x + 4} {y + i}h{w - 8}v{4 - i}h{4 - i}v{h - 8}h-{4 - i}v{4 - i}h-{w - 8}v-{4 - i}h-{4 - i}v-{h - 8}h{4 - i}z" fill="{c}"/>'
+    return ring(0, line) + ring(2, fill)
 
 
 def stack():
-    out = []
-    for row, (group, icons) in enumerate(STACK):
-        top = row * 142
-        out.append(text(group, 450, top + 4, 2, AI, "middle"))
-        half = width(group, 2) / 2 + 16
-        out.append(rect(10, top + 10, 440 - half, 2, LINE) + rect(450 + half, top + 10, 440 - half, 2, LINE))
+    W, H, edge, dim = 880, 56 + len(STACK) * 112, "#2a2a38", "#8a8597"
+    total = sum(len(icons) for *_, icons in STACK)
+    out = [slot(0, 0, W, H, edge, "#11111a"), rect(2, 4, W - 4, 30, "#16161f"), rect(2, 34, W - 4, 2, edge)]
+    out += [rect(16 + i * 16, 15, 8, 8, c) for i, c in enumerate(("#e5484d", "#e0a93b", "#3fb950"))]
+    out += [text("INVENTORY", 76, 12, 2, dim), text(f"{total} ITEMS", 862, 12, 2, dim, "end")]
+    spots = []
+    for row, (group, tone, icons) in enumerate(STACK):
+        y = 58 + row * 112
+        out.append(rect(20, y, 4, 64, tone) + text(group, 36, y + 21, 3, tone))
+        if row:
+            out.append(rect(20, y - 13, 840, 1, edge))
         for i, (key, label) in enumerate(icons):
-            raw = (Path(__file__).parent / "icons" / f"{key}.svg").read_text().strip()
-            raw = re.sub(r'\bid="', f'id="{key}-', re.sub(r"url\(#", f"url(#{key}-", raw)).replace('href="#', f'href="#{key}-')
-            raw = re.sub(r"<title>.*?</title>", "", raw)
-            box, inner = re.search(r'viewBox="([^"]+)"', raw)[1], raw[raw.index(">") + 1:raw.rindex("</svg>")]
-            x, y = 450 - len(icons) * 55 + i * 110, top + 36
-            full = key in SQUARE
-            art = f'<svg x="{0 if full else 13}" y="{0 if full else 13}" width="{64 if full else 38}" height="{64 if full else 38}" viewBox="{box}" fill="{"none" if full else INK}">{inner}</svg>'
-            back = "" if full else '<rect width="64" height="64" rx="15" fill="#242938"/>'
-            out.append(f'<g class="i" style="animation-delay:{(i + row * 2) * .14:.2f}s"><g transform="translate({x + 23} {y})" shape-rendering="auto">{back}{art}</g></g>' + text(label, x + 55, y + 74, 1.5, "#7d8590", "middle"))
-    names = ". ".join(f"{g}: {', '.join(n for _, n in icons)}" for g, icons in STACK)
-    return svg(900, len(STACK) * 142 - 16, "".join(out), "@keyframes i{0%,12%,100%{transform:none}6%{transform:translateY(-6px)}}.i{animation:i 5s infinite ease-in-out}", f"Stack. {names}")
+            x = 188 + i * 113
+            out.append(f'<g class="s" style="animation-delay:{len(spots) * .05:.2f}s">{slot(x, y, 64, 64, "#3a3a4d", "#1b1b27")}<g shape-rendering="auto">{logo(key, x + 11, y + 11, 42)}</g>'
+                       f'<text x="{x + 32}" y="{y + 82}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#c9c4d2">{label}</text></g>')
+            spots.append((x, y))
+    out.append('<g class="c" fill="#ffd166"><path d="M-4 -4h12v4h-8v8h-4zM68 -4h-12v4h8v8h4zM-4 68h12v-4h-8v-8h-4zM68 68h-12v-4h8v-8h4z"/></g>')
+    n = len(spots)
+    hop = "".join(f"{i / n:.4%}{{transform:translate({x}px,{y}px)}}" for i, (x, y) in enumerate(spots))
+    css = ("@keyframes s{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.s{animation:s .3s both steps(4)}"
+           f"@keyframes c{{{hop}}}.c{{animation:c {n * .7:.1f}s infinite steps(1)}}@media (prefers-reduced-motion:reduce){{.c{{display:none}}}}")
+    names = ". ".join(f"{g}: {', '.join(label for _, label in icons)}" for g, _, icons in STACK)
+    return svg(W, H, "".join(out), css, f"Stack. {names}")
 
 
 # ---- the agent loop: a real recorded run from github.com/Jeneidi/siliconloop (site/data/results.json) ----
