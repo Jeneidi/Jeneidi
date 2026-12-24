@@ -195,7 +195,7 @@ def stack():
         y = 58 + row * 112
         out.append(rect(20, y, 4, 64, tone) + text(group, 36, y + 21, 3, tone))
         if row:
-            out.append(rect(20, y - 13, 840, 1, edge))
+            out.append(rect(20, y - 13, 840, 1, edge, 'shape-rendering="auto"'))
         for i, (key, label) in enumerate(icons):
             x = 188 + i * 113
             out.append(f'<g class="s" style="animation-delay:{len(spots) * .05:.2f}s">{slot(x, y, 64, 64, "#3a3a4d", "#1b1b27")}<g shape-rendering="auto">{logo(key, x + 11, y + 11, 42)}</g>'
