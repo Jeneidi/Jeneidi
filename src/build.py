@@ -217,7 +217,7 @@ def stack():
 
 
 # ---- whoami: a player card after github.com/ZakiNazal, with its own character and helper bot ----
-INKS = {"K": "#0a0a0f", "H": "#2a1c16", "h": "#46302a", "S": "#e8b48a", "F": "#c3cbd8", "E": "#0a0a0f", "b": "#8f5f45", "m": "#4a3025", "p": "#c4695f",
+INKS = {"K": "#0a0a0f", "H": "#2a1c16", "h": "#46302a", "S": "#e8b48a", "F": "#0a0a0f", "E": "#0a0a0f", "b": "#8f5f45", "m": "#4a3025", "p": "#c4695f",
         "T": "#1b1e26", "t": "#3a4150", "J": "#3f4a68", "W": "#f4ecd8", "P": "#eef2f8", "Q": "#a7b3c8", "V": "#0b1020", "C": "#38e1ff", "c": "#1b8fb0"}
 # left half only, mirrored: curls, glasses, beard, black collared shirt
 PLAYER = """
