@@ -227,11 +227,11 @@ HHHhHHH
 HHHHHHh
 HhHHHHH
 HHSHHSH
-.SSSSSS
-.SSESSS
-.SSSSSS
-.bSSSmm
-.bSSSSp
+.bSSSSS
+.bSESSS
+.bSSSSS
+.bSSbbb
+.bSSbSp
 ..bbbbb
 ...bbbb
 ..TTtSS
