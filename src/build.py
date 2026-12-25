@@ -217,56 +217,120 @@ def stack():
 
 
 # ---- whoami: a player card after github.com/ZakiNazal, with its own character and helper bot ----
-INKS = {"M": "#b5714f", "K": "#0a0a0f", "H": "#33231d", "S": "#e8b48a", "G": "#9b2f45", "g": "#6b1d2e", "W": "#f4ecd8", "J": "#3b3f58", "C": "#2bb8a3", "E": "#8a8597"}
+INKS = {"K": "#0a0a0f", "H": "#2a1c16", "B": "#2a1c16", "h": "#4a3329", "S": "#e2ac90", "s": "#cf967b", "F": "#626a78", "L": "#ebbfa8", "w": "#ffffff", "E": "#2a1a14", "b": "#bd8b72", "m": "#6b4938", "p": "#c4695f",
+        "T": "#1b1e26", "t": "#3a4150", "J": "#3f4a68", "W": "#f4ecd8", "P": "#eef2f8", "Q": "#a7b3c8", "D": "#5b6880", "V": "#0b1020", "C": "#38e1ff", "c": "#1b8fb0"}
+# left half only, mirrored: big curls, thin metal glasses, moustache, light beard, black collared shirt
 PLAYER = """
-....KKKKKK....
-..KKHHHHHHKK..
-.KHHHHHHHHHHK.
-.KHHHHHHHHHHK.
-KCHHSSHSSSHHCK
-KCHSSSSSSSSHCK
-KCSSKSSSSKSSCK
-.KSSSSSSSSSSK.
-..KSSSMMSSSK..
-...KKSSSSKK...
-..KGGWSSWGGK..
-.KGGGGWWGGGGK.
-KGGgGGGGGGgGGK
-KGGgGGGGGGgGGK
-KGGKGggggGKGGK
-KSSKGGGGGGKSSK
-.KKJJJJJJJJKK.
-..KJJJKKJJJK..
-..KJJK..KJJK..
-..KJJK..KJJK..
-..KWWK..KWWK.."""
+..........HH.HHH
+.......HHHHHHHHH
+.....HHHHHHHHHHH
+....HHHHHHHHHHHH
+..HHHHHHHHHHHHHH
+.HHHHHHHHHHHHHHH
+.HHHHHHHHHHHHHHH
+HHHHHHHHHHHHHHHH
+HHHHHHHHHHHHHHHH
+.HHHHHHHHHHHHHHH
+HHHHHHHHHHHHHHHH
+HHHHHHHHSHHHSSHH
+.HHHHHHSSHHSSSSH
+..HHHHSSSSSSSSSS
+..HHHSSBBBBBBSSS
+...HSSBBSSSSSSSS
+...HSFFFFFFFFSSS
+...SFLLLLLLLLFFF
+..SSFLLLwEEwLFSS
+..SSFLLLwEEwLFSS
+..sSFLLLLLLLLFSS
+...sSFLLLLLLFSSS
+....SSFFFFFFSSSS
+....bSSSSSSSSSss
+....bbSSSSSmmmmS
+.....bSSSSmmmmmm
+.....bbSSSmpSSSS
+.....bbbSSSSpppp
+......bbbSSSSSSS
+.......bbbSSSbbb
+........bbbbbbbb
+..........bbbbbb
+...........sssss
+........TttsSSSS
+......TTTTttsSSS
+....TTTTTTTttsSS
+...TTTTTTTTTTttt
+...TTTTTTTTTTTTt
+...TTKTTTTTTTTTT
+...TTKTTTTTTTTTt
+...SSKJJJJJJJJJJ
+......JJJJJJJJJK
+......JJJJJJJK..
+......WWWWWWWK.."""
 BOT = """
-...C...
-.KEEEK.
-KEEEEEK
-KECECEK
-KEEEEEK
-.KKKKK."""
+......C
+......D
+...PPPP
+.PPPPPP
+PPVVVVV
+PVVVVVV
+PVVVVVV
+PVVVVVV
+PVVVVVV
+PPVVVVV
+.QPPPPP
+...QQQQ
+.....DD"""
 FACTS = [("LEVEL", "#4fa8ff", "Honors CS and Math at Florida State, class of 2028"),
          ("AI", "#3fb950", "Agents, retrieval and tests that keep them honest"),
          ("AGENTS", "#b8a9f5", "Teams that plan, build and check each other's work"),
          ("QUEST", "#e0a93b", "Build it, then prove it works")]
 
 
-def sprite(art, x, y, px=6):
-    return "".join(rect(x + c * px, y + r * px, px, px, INKS[ch]) for r, line in enumerate(art.strip("\n").split("\n")) for c, ch in enumerate(line) if ch != ".")
+def grid(art, odd=0):
+    """Mirror each half row (odd=1 shares the middle column) and draw a dark outline around the shape."""
+    rows = [f".{h}{h[::-1][odd:]}." for h in art.strip("\n").split("\n")]
+    blank = "." * len(rows[0])
+    g = [list(r) for r in (blank, *rows, blank)]
+    edge = [(r, c) for r in range(len(g)) for c in range(len(blank)) if g[r][c] == "." and any(
+        0 <= y < len(g) and 0 <= x < len(blank) and g[y][x] != "." for y, x in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)))]
+    for r, c in edge:
+        g[r][c] = "K"
+    return g
+
+
+def curls(g):
+    """Little arcs scattered over the hair, never touching each other."""
+    rnd, used = random.Random(7), set()
+    for _ in range(900):
+        r, c = rnd.randrange(1, 16), rnd.randrange(1, 31)
+        arc = rnd.choice((((1, 0), (0, 1), (0, 2), (1, 3)), ((0, 0), (1, 1), (1, 2)), ((0, 1), (1, 0), (2, 0))))
+        spots = [(r + y, c + x) for y, x in arc]
+        near = {(y + i, x + j) for y, x in spots for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        if all(x < len(g[0]) and g[y][x] == "H" for y, x in spots) and not near & used:
+            used |= set(spots)
+            for y, x in spots:
+                g[y][x] = "h"
+    return g
+
+
+def sprite(g, x, y, px=4):
+    return "".join(rect(x + m.start() * px, y + r * px, len(m[0]) * px, px, INKS[m[1]]) for r, row in enumerate(g) for m in re.finditer(r"([^.])\1*", "".join(row)))
 
 
 def whoami():
-    out = [window(880, 262, "PLAYER 1: MOHAMMAD JENEIDI"), rect(24, 58, 152, 180, "#0d0d14"), rect(24, 214, 152, 24, "#1b1b27"),
-           f'<g class="b">{sprite(PLAYER, 38, 90)}</g><g class="b" style="animation-delay:-.7s">{sprite(BOT, 129, 84)}</g>']
+    bx, by = 168, 66   # helper bot
+    eyes = "".join(rect(bx + c * 4, by + 24, 8, 8, INKS["C"]) for c in (4, 9))
+    jet = rect(bx + 20, by + 62, 20, 4, INKS["C"]) + rect(bx + 24, by + 66, 12, 4, INKS["c"])
+    out = [window(880, 292, "PLAYER 1: MOHAMMAD JENEIDI"), rect(24, 58, 208, 210, "#26324a"), rect(24, 84, 208, 160, "#2b3954"), rect(24, 116, 208, 128, "#304061"), rect(24, 244, 208, 24, "#1b2336"),
+           f'<g class="b">{sprite(curls(grid(PLAYER)), 29, 70)}</g><g class="b" style="animation-delay:-.7s">{sprite(grid(BOT, 1), bx, by)}<g class="e">{eyes}</g><g class="j">{jet}</g></g>']
     for i, (name, tone, fact) in enumerate(FACTS):
-        y = 70 + i * 46
-        out.append(f'<g class="r" style="animation-delay:{.15 + i * .15:.2f}s">{text(name, 204, y, 3, tone)}<text x="334" y="{y + 19}" {SANS} font-size="21" fill="#f4ecd8">{fact}</text></g>')
+        y = 74 + i * 54
+        out.append(f'<g class="r" style="animation-delay:{.15 + i * .15:.2f}s">{text(name, 254, y, 3, tone)}<text x="384" y="{y + 19}" {SANS} font-size="21" fill="#f4ecd8">{fact}</text></g>')
         if i:
-            out.append(rect(204, y - 11, 652, 1, EDGE, 'shape-rendering="auto"'))
-    css = "@keyframes b{0%,49.9%{transform:none}50%,100%{transform:translateY(-3px)}}.b{animation:b 1.4s infinite steps(1)}@keyframes r{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}.r{animation:r .4s both steps(5)}"
-    return svg(880, 262, "".join(out), css, "Mohammad Jeneidi. " + ". ".join(f for *_, f in FACTS))
+            out.append(rect(254, y - 17, 602, 1, EDGE, 'shape-rendering="auto"'))
+    css = ("@keyframes b{0%,49.9%{transform:none}50%,100%{transform:translateY(-3px)}}.b{animation:b 1.4s infinite steps(1)}@keyframes r{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}.r{animation:r .4s both steps(5)}"
+           "@keyframes e{0%,40%{transform:none}42%,60%{transform:translateX(-4px)}62%,80%{transform:translateX(4px)}82%,90%,96%,100%{transform:none;opacity:1}91%,95%{opacity:0}}.e{animation:e 5s infinite steps(1)}"
+           "@keyframes j{50%{opacity:.35}}.j{animation:j .4s infinite steps(1)}")
+    return svg(880, 292, "".join(out), css, "Mohammad Jeneidi. " + ". ".join(f for *_, f in FACTS))
 
 
 # ---- the agent loop: a real recorded run from github.com/Jeneidi/siliconloop (site/data/results.json) ----
