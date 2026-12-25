@@ -217,68 +217,40 @@ def stack():
 
 
 # ---- whoami: a player card after github.com/ZakiNazal, with its own character and helper bot ----
-INKS = {"K": "#0a0a0f", "H": "#2a1c16", "B": "#2a1c16", "h": "#4a3329", "S": "#e2ac90", "s": "#cf967b", "F": "#626a78", "L": "#ebbfa8", "w": "#ffffff", "E": "#2a1a14", "b": "#bd8b72", "m": "#6b4938", "p": "#c4695f",
-        "T": "#1b1e26", "t": "#3a4150", "J": "#3f4a68", "W": "#f4ecd8", "P": "#eef2f8", "Q": "#a7b3c8", "D": "#5b6880", "V": "#0b1020", "C": "#38e1ff", "c": "#1b8fb0"}
-# left half only, mirrored: big curls, thin metal glasses, moustache, light beard, black collared shirt
+INKS = {"K": "#0a0a0f", "H": "#2a1c16", "h": "#46302a", "S": "#e8b48a", "F": "#c3cbd8", "E": "#0a0a0f", "b": "#8f5f45", "m": "#4a3025", "p": "#c4695f",
+        "T": "#1b1e26", "t": "#3a4150", "J": "#3f4a68", "W": "#f4ecd8", "P": "#eef2f8", "Q": "#a7b3c8", "V": "#0b1020", "C": "#38e1ff", "c": "#1b8fb0"}
+# left half only, mirrored: curls, glasses, beard, black collared shirt
 PLAYER = """
-..........HH.HHH
-.......HHHHHHHHH
-.....HHHHHHHHHHH
-....HHHHHHHHHHHH
-..HHHHHHHHHHHHHH
-.HHHHHHHHHHHHHHH
-.HHHHHHHHHHHHHHH
-HHHHHHHHHHHHHHHH
-HHHHHHHHHHHHHHHH
-.HHHHHHHHHHHHHHH
-HHHHHHHHHHHHHHHH
-HHHHHHHHSHHHSSHH
-.HHHHHHSSHHSSSSH
-..HHHHSSSSSSSSSS
-..HHHSSBBBBBBSSS
-...HSSBBSSSSSSSS
-...HSFFFFFFFFSSS
-...SFLLLLLLLLFFF
-..SSFLLLwEEwLFSS
-..SSFLLLwEEwLFSS
-..sSFLLLLLLLLFSS
-...sSFLLLLLLFSSS
-....SSFFFFFFSSSS
-....bSSSSSSSSSss
-....bbSSSSSmmmmS
-.....bSSSSmmmmmm
-.....bbSSSmpSSSS
-.....bbbSSSSpppp
-......bbbSSSSSSS
-.......bbbSSSbbb
-........bbbbbbbb
-..........bbbbbb
-...........sssss
-........TttsSSSS
-......TTTTttsSSS
-....TTTTTTTttsSS
-...TTTTTTTTTTttt
-...TTTTTTTTTTTTt
-...TTKTTTTTTTTTT
-...TTKTTTTTTTTTt
-...SSKJJJJJJJJJJ
-......JJJJJJJJJK
-......JJJJJJJK..
-......WWWWWWWK.."""
+...HH.H
+.HHHHHH
+HHHhHHH
+HHHHHHh
+HhHHHHH
+HHSHHSH
+.SSSSSS
+.SSESSS
+.SSSSSS
+.bSSSmm
+.bSSSSp
+..bbbbb
+...bbbb
+..TTtSS
+.TTTTtS
+TTTTTTt
+TTKTTTT
+TTKTTTt
+SSKTTTT
+..JJJJJ
+..JJJJK
+..JJJK.
+..WWWK."""
 BOT = """
-......C
-......D
-...PPPP
-.PPPPPP
-PPVVVVV
-PVVVVVV
-PVVVVVV
-PVVVVVV
-PVVVVVV
-PPVVVVV
-.QPPPPP
-...QQQQ
-.....DD"""
+...C
+.PPP
+PVVV
+PVVV
+PVVV
+.QQQ"""
 FACTS = [("LEVEL", "#4fa8ff", "Honors CS and Math at Florida State, class of 2028"),
          ("AI", "#3fb950", "Agents, retrieval and tests that keep them honest"),
          ("AGENTS", "#b8a9f5", "Teams that plan, build and check each other's work"),
@@ -297,38 +269,26 @@ def grid(art, odd=0):
     return g
 
 
-def curls(g):
-    """Little arcs scattered over the hair, never touching each other."""
-    rnd, used = random.Random(7), set()
-    for _ in range(900):
-        r, c = rnd.randrange(1, 16), rnd.randrange(1, 31)
-        arc = rnd.choice((((1, 0), (0, 1), (0, 2), (1, 3)), ((0, 0), (1, 1), (1, 2)), ((0, 1), (1, 0), (2, 0))))
-        spots = [(r + y, c + x) for y, x in arc]
-        near = {(y + i, x + j) for y, x in spots for i in (-1, 0, 1) for j in (-1, 0, 1)}
-        if all(x < len(g[0]) and g[y][x] == "H" for y, x in spots) and not near & used:
-            used |= set(spots)
-            for y, x in spots:
-                g[y][x] = "h"
-    return g
-
-
-def sprite(g, x, y, px=4):
+def sprite(g, x, y, px=7):
     return "".join(rect(x + m.start() * px, y + r * px, len(m[0]) * px, px, INKS[m[1]]) for r, row in enumerate(g) for m in re.finditer(r"([^.])\1*", "".join(row)))
 
 
 def whoami():
-    bx, by = 168, 66   # helper bot
-    eyes = "".join(rect(bx + c * 4, by + 24, 8, 8, INKS["C"]) for c in (4, 9))
-    jet = rect(bx + 20, by + 62, 20, 4, INKS["C"]) + rect(bx + 24, by + 66, 12, 4, INKS["c"])
-    out = [window(880, 292, "PLAYER 1: MOHAMMAD JENEIDI"), rect(24, 58, 208, 210, "#26324a"), rect(24, 84, 208, 160, "#2b3954"), rect(24, 116, 208, 128, "#304061"), rect(24, 244, 208, 24, "#1b2336"),
-           f'<g class="b">{sprite(curls(grid(PLAYER)), 29, 70)}</g><g class="b" style="animation-delay:-.7s">{sprite(grid(BOT, 1), bx, by)}<g class="e">{eyes}</g><g class="j">{jet}</g></g>']
+    bx, by = 158, 72   # helper bot
+    eyes = "".join(rect(bx + c * 7, by + 28, 7, 7, INKS["C"]) for c in (3, 5))
+    jet = rect(bx + 21, by + 58, 21, 4, INKS["C"]) + rect(bx + 27, by + 62, 9, 4, INKS["c"])
+    px, py = 36, 77   # player; the glasses are thinner than one pixel of him
+    specs = "".join(rect(px + x, py + y, w, h, INKS["F"]) for left in (21, 70) for x, y, w, h in ((left, 49, 21, 3), (left, 67, 21, 3), (left, 49, 3, 21), (left + 18, 49, 3, 21)))
+    specs += rect(px + 42, py + 56, 28, 3, INKS["F"]) + rect(px + 14, py + 56, 7, 3, INKS["F"]) + rect(px + 91, py + 56, 7, 3, INKS["F"])
+    out = [window(880, 292, "PLAYER 1: MOHAMMAD JENEIDI"), rect(24, 58, 208, 210, "#26324a"), rect(24, 244, 208, 24, "#1b2336"),
+           f'<g class="b">{sprite(grid(PLAYER), px, py)}{specs}</g><g class="b" style="animation-delay:-.7s">{sprite(grid(BOT, 1), bx, by)}<g class="e">{eyes}</g><g class="j">{jet}</g></g>']
     for i, (name, tone, fact) in enumerate(FACTS):
         y = 74 + i * 54
         out.append(f'<g class="r" style="animation-delay:{.15 + i * .15:.2f}s">{text(name, 254, y, 3, tone)}<text x="384" y="{y + 19}" {SANS} font-size="21" fill="#f4ecd8">{fact}</text></g>')
         if i:
             out.append(rect(254, y - 17, 602, 1, EDGE, 'shape-rendering="auto"'))
     css = ("@keyframes b{0%,49.9%{transform:none}50%,100%{transform:translateY(-3px)}}.b{animation:b 1.4s infinite steps(1)}@keyframes r{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}.r{animation:r .4s both steps(5)}"
-           "@keyframes e{0%,40%{transform:none}42%,60%{transform:translateX(-4px)}62%,80%{transform:translateX(4px)}82%,90%,96%,100%{transform:none;opacity:1}91%,95%{opacity:0}}.e{animation:e 5s infinite steps(1)}"
+           "@keyframes e{0%,40%{transform:none}42%,60%{transform:translateX(-7px)}62%,80%{transform:translateX(7px)}82%,90%,96%,100%{transform:none;opacity:1}91%,95%{opacity:0}}.e{animation:e 5s infinite steps(1)}"
            "@keyframes j{50%{opacity:.35}}.j{animation:j .4s infinite steps(1)}")
     return svg(880, 292, "".join(out), css, "Mohammad Jeneidi. " + ". ".join(f for *_, f in FACTS))
 
